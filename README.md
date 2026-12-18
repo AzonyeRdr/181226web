@@ -20,8 +20,10 @@ Pour repartir de zéro : supprimer ce fichier.
 | `app/bootstrap.php` | Charge Composer, configure Flight et démarre l'application |
 | `app/routes.php` | Déclaration des routes Flight |
 | `src/Controllers/AccueilController.php` | Contrôleur de la page d'accueil, coordonne modèles et vue |
+| `src/Controllers/CalculDevisController.php` | Contrôle les dates, la disponibilité et prépare le calcul du devis |
 | `src/Models/BungalowModel.php` | Lecture des bungalows depuis SQLite |
-| `src/Models/ReservationModel.php` | Lecture des réservations depuis SQLite |
+| `src/Models/ReservationModel.php` | Lecture des réservations et vérification de disponibilité |
+| `src/Models/TarificationModel.php` | Calcul de la remise de longue durée (R8) |
 | `app/views/accueil.php` | Vue unique |
 | `src/Base.php` | Connexion SQLite |
 | `src/Dates.php` | Petits outils de dates |
@@ -30,7 +32,7 @@ Pour repartir de zéro : supprimer ce fichier.
 | `journal/modele-journal.md` | Modèle du journal de bord individuel : à copier en `journal/journal-ETU<numéro>.md` |
 | `journal/modele-journal-ia.md` | Modèle du journal d'usage de l'IA individuel : à copier en `journal/journal-ia-ETU<numéro>.md` |
 
-Le parcours d'une requête est : `public/index.php` → `app/bootstrap.php` → `app/routes.php` → contrôleur → modèles → vue. Les modèles portent l'accès aux données, le contrôleur prépare les données de page, et la vue les affiche. Seule la route `GET /` est présente dans le projet de départ ; les routes `POST` sont à ajouter selon les consignes du TP.
+Le parcours d'une requête est : `public/index.php` → `app/bootstrap.php` → `app/routes.php` → contrôleur → modèles → vue. Les modèles portent l'accès aux données, le contrôleur prépare les données de page, et la vue les affiche. Les routes `GET /` et `POST /devis` sont en place ; `POST /reserver` et `POST /annuler/@id` restent à ajouter selon les consignes du TP.
 
 ## Dépôt public
 

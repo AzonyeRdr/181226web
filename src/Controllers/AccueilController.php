@@ -27,28 +27,6 @@ final class AccueilController
         $this->afficher();
     }
 
-    public function verifierDisponibilite(): void
-    {
-        $saisie = $this->demande();
-        $estDisponible = $this->reservations->estDisponible(
-            $saisie['id_bungalow'],
-            $saisie['arrivee'],
-            $saisie['depart']
-        );
-
-        $this->afficher([
-            'saisie' => $saisie,
-            'resultat' => $estDisponible
-                ? [
-                    'erreurs' => [],
-                    'lignes' => [['Disponibilité', 'Le bungalow est libre pour les dates demandées.']],
-                ]
-                : [
-                    'erreurs' => ['Le bungalow est indisponible sur cette période (réservation confirmée ou fermeture).'],
-                ],
-        ]);
-    }
-
     public function afficher(array $extra = []): void
     {
         Flight::render('accueil', $extra + [
@@ -59,21 +37,6 @@ final class AccueilController
             'resultat' => null,
             'message' => null,
         ]);
-    }
-
-    /** Lit les champs du formulaire de demande de séjour. */
-    private function demande(): array
-    {
-        $d = Flight::request()->data;
-        return [
-            'id_bungalow' => (int) $d->id_bungalow,
-            'nom_client' => trim((string) $d->nom_client),
-            'email' => trim((string) $d->email),
-            'arrivee' => (string) $d->arrivee,
-            'depart' => (string) $d->depart,
-            'adultes' => (int) $d->adultes,
-            'enfants' => (int) $d->enfants,
-        ];
     }
 
     /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
