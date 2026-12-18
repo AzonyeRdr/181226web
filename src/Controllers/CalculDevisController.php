@@ -24,13 +24,55 @@ final class CalculDevisController
         $resultat = $this->calculerResultat($saisie);
         $jour = $this->jourDuFormulaire();
 
+        $this->rendre($saisie, $resultat, $jour);
+    }
+
+    public function reserver(): void
+    {
+        $saisie = $this->demande();
+        $jour = $this->jourDuFormulaire();
+        $resultat = $this->calculerResultat($saisie);
+        $message = null;
+
+        if ($resultat['erreurs'] === []) {
+            $montants = $resultat['montants'];
+            $id = $this->reservations->reserverSiDisponible(
+                $saisie['id_bungalow'],
+                $saisie['nom_client'],
+                $saisie['email'],
+                $saisie['arrivee'],
+                $saisie['depart'],
+                $saisie['adultes'],
+                $saisie['enfants'],
+                $montants['net'],
+                $montants['taxe'],
+                $montants['acompte'],
+                $jour
+            );
+
+            if ($id === null) {
+                $resultat['erreurs'][] = 'Le bungalow vient d’être réservé par un autre client. Veuillez choisir d’autres dates.';
+            } else {
+                $message = [
+                    'type' => 'ok',
+                    'texte' => sprintf('Réservation n°%d enregistrée. Acompte versé : %s Ar.', $id, number_format($montants['acompte'], 0, ',', ' ')),
+                ];
+            }
+        }
+
+        $resultat['reservable'] = false;
+        $this->rendre($saisie, $resultat, $jour, $message);
+    }
+
+    private function rendre(array $saisie, array $resultat, string $jour, ?array $message = null): void
+    {
         Flight::render('accueil', [
             'bungalows' => $this->bungalows->tous(),
             'reservations' => $this->reservations->toutesAvecBungalow(),
             'jour' => $jour,
             'saisie' => $saisie,
             'resultat' => $resultat,
-            'message' => null,
+            'message' => $message,
         ]);
     }
 
@@ -147,7 +189,11 @@ final class CalculDevisController
             $detail[] = [$dateNuit, $prixParNuit];
         }
 
-        return $this->resultat($erreurs, $lignes, $detail);
+        return $this->resultat($erreurs, $lignes, $detail, $disponible, [
+            'net' => $net,
+            'taxe' => $taxeSejour,
+            'acompte' => $acompte,
+        ]);
     }
 
     private function calculerAcompte(int $net, int $joursAvantArrivee): int
@@ -200,13 +246,20 @@ final class CalculDevisController
      *  @param list<array{string, int|string}> $lignes
      *  @param list<array{string, int}> $detail
      */
-    private function resultat(array $erreurs, array $lignes, array $detail): array
+    private function resultat(
+        array $erreurs,
+        array $lignes,
+        array $detail,
+        bool $reservable = false,
+        array $montants = ['net' => 0, 'taxe' => 0, 'acompte' => 0]
+    ): array
     {
         return [
             'erreurs' => $erreurs,
             'lignes' => $lignes,
             'detail' => $detail,
-            'reservable' => false,
+            'reservable' => $reservable && $erreurs === [],
+            'montants' => $montants,
         ];
     }
 

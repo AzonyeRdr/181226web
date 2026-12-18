@@ -23,7 +23,7 @@ $calculDevis = new CalculDevisController(
 
 Flight::route('GET /', [$accueil, 'index']);
 Flight::route('POST /devis', [$calculDevis, 'calculer']);
+Flight::route('POST /reserver', [$calculDevis, 'reserver']);
 
 // À ajouter selon tp-etudiant.md :
-// POST /reserver
 // POST /annuler/@id

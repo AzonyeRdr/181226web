@@ -6,9 +6,8 @@ namespace Bungalows\Models;
 
 use Bungalows\Models\BungalowModel;
 use Bungalows\Dates;
-
-
 use PDO;
+use Throwable;
 
 final class ReservationModel
 {
@@ -78,6 +77,66 @@ final class ReservationModel
         ]);
 
         return (int) $requete->fetchColumn();
+    }
+
+    /**
+     * Enregistre une réservation après avoir verrouillé SQLite et revérifié la disponibilité.
+     * Retourne l'identifiant créé, ou null si le bungalow n'est plus disponible.
+     */
+    public function reserverSiDisponible(
+        int $idBungalow,
+        string $nomClient,
+        string $email,
+        string $arrivee,
+        string $depart,
+        int $adultes,
+        int $enfants,
+        int $net,
+        int $taxe,
+        int $acompte,
+        string $jour
+    ): ?int {
+        $this->db->exec('BEGIN IMMEDIATE TRANSACTION');
+
+        try {
+            if (!$this->estDisponible($idBungalow, $arrivee, $depart)) {
+                $this->db->exec('ROLLBACK');
+                return null;
+            }
+
+            $requete = $this->db->prepare(
+                "INSERT INTO reservation (
+                    id_bungalow, nom_client, email, arrivee, depart,
+                    adultes, enfants, statut, net, taxe, verse, cree_le
+                ) VALUES (
+                    :id_bungalow, :nom_client, :email, :arrivee, :depart,
+                    :adultes, :enfants, 'CONFIRMEE', :net, :taxe, :verse, :cree_le
+                )"
+            );
+            $requete->execute([
+                'id_bungalow' => $idBungalow,
+                'nom_client' => $nomClient,
+                'email' => $email,
+                'arrivee' => $arrivee,
+                'depart' => $depart,
+                'adultes' => $adultes,
+                'enfants' => $enfants,
+                'net' => $net,
+                'taxe' => $taxe,
+                'verse' => $acompte,
+                'cree_le' => $jour,
+            ]);
+
+            $id = (int) $this->db->lastInsertId();
+            $this->db->exec('COMMIT');
+
+            return $id;
+        } catch (Throwable $erreur) {
+            if ($this->db->inTransaction()) {
+                $this->db->exec('ROLLBACK');
+            }
+            throw $erreur;
+        }
     }
 
     function verifierCapacite(int $idBungalow, int $adultes, int $enfants): bool
