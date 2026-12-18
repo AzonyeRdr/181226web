@@ -1,15 +1,18 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bungalows\Models;
+
+use Bungalows\Models\BungalowModel;
+use Bungalows\Dates;
+
 
 use PDO;
 
 final class ReservationModel
 {
-    public function __construct(private PDO $db)
-    {
-    }
+    public function __construct(private PDO $db) {}
 
     /** @return list<array<string, mixed>> */
     public function toutesAvecBungalow(): array
@@ -79,18 +82,35 @@ final class ReservationModel
 
     function verifierCapacite(int $idBungalow, int $adultes, int $enfants): bool
     {
-        $requete = $this->db->prepare(
-            "SELECT capacite_adultes, capacite_enfants
-             FROM bungalow
-             WHERE id = :id"
-        );
-        $requete->execute(['id' => $idBungalow]);
-        $capaciteRequis = $adultes + $enfants/2;
-        $resule = ceil($capaciteRequis);
-        $capacites = $requete->fetch();
-        if($capacites < $capaciteRequis){
+        $B = new BungalowModel($this->db);
+        $Bungalow = $B->trouverParId($idBungalow);
+        $capaciteRequis = $adultes + $enfants / 2;
+        $resulte = ceil($capaciteRequis);
+        if ($Bungalow["capacite"] < $capaciteRequis) {
             return false;
         }
         return true;
+    }
+
+    public function verifierSejour(int $adultes, string $arrivee, string $depart): array
+    {
+        $erreurs = [];
+
+        if ($adultes < 1) {
+            $erreurs[] = 'Le séjour doit compter au moins un adulte.';
+        }
+
+        $dateArrivee = \Bungalows\Dates::lire($arrivee);
+        $dateDepart = \Bungalows\Dates::lire($depart);
+
+        if ($dateArrivee === null || $dateDepart === null) {
+            $erreurs[] = 'Les dates du séjour sont invalides.';
+        } elseif ($dateDepart <= $dateArrivee) {
+            $erreurs[] = 'Le départ doit être après l’arrivée.';
+        } elseif (\Bungalows\Dates::ecartJours($arrivee, $depart) > 30) {
+            $erreurs[] = 'Un séjour ne peut pas dépasser 30 nuits.';
+        }
+
+        return $erreurs;
     }
 }
