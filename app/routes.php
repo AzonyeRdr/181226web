@@ -16,6 +16,5 @@ Flight::route('GET /', [$accueil, 'index']);
 Flight::route('POST /devis', [$accueil, 'devis']);
 
 // À ajouter selon tp-etudiant.md :
-// POST /devis
 // POST /reserver
 // POST /annuler/@id
