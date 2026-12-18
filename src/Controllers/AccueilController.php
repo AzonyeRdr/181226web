@@ -27,6 +27,28 @@ final class AccueilController
         $this->afficher();
     }
 
+    public function verifierDisponibilite(): void
+    {
+        $saisie = $this->demande();
+        $estDisponible = $this->reservations->estDisponible(
+            $saisie['id_bungalow'],
+            $saisie['arrivee'],
+            $saisie['depart']
+        );
+
+        $this->afficher([
+            'saisie' => $saisie,
+            'resultat' => $estDisponible
+                ? [
+                    'erreurs' => [],
+                    'lignes' => [['Disponibilité', 'Le bungalow est libre pour les dates demandées.']],
+                ]
+                : [
+                    'erreurs' => ['Le bungalow est indisponible sur cette période (réservation confirmée ou fermeture).'],
+                ],
+        ]);
+    }
+
     public function afficher(array $extra = []): void
     {
         Flight::render('accueil', $extra + [
