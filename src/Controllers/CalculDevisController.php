@@ -73,9 +73,4 @@ function calculerDevis(array $saisie) : array
         return $dateArrivee && $dateDepart && $dateArrivee < $dateDepart;
     }
 }
-
-
-
-
-
 ?>
