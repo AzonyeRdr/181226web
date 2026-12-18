@@ -7,6 +7,7 @@ namespace Bungalows\Controllers;
 use Bungalows\Dates;
 use Bungalows\Models\BungalowModel;
 use Bungalows\Models\ReservationModel;
+use Bungalows\Models\SaisonModel;
 use InvalidArgumentException;
 
 use Flight;
@@ -16,6 +17,7 @@ final class CalculDevisController
     public function __construct(
         private BungalowModel $bungalows,
         private ReservationModel $reservations,
+        private SaisonModel $saisons,
     ) {}
 
     public function calculer(): void
@@ -100,7 +102,13 @@ final class CalculDevisController
 
         $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
         $prixParNuit = (int) $bungalow['prix_base'];
-        $sousTotal = $nombreNuits * $prixParNuit;
+        $sousTotal = 0;
+        foreach (Dates::nuits((string) $saisie['arrivee'], (string) $saisie['depart']) as $nuit) {
+            $pourcentageSaison = $this->saisons->pourcentagePourNuit($nuit);
+            $prixNuit = $this->arrondirPourcentage($prixParNuit, $pourcentageSaison);
+            $sousTotal += $prixNuit;
+            $detail[] = [$nuit, $prixNuit];
+        }
         $remiseDuree = $this->remiseLongueDuree($nombreNuits, $sousTotal);
         $nombreSejoursTermines = $this->reservations->nombreSejoursTermines(
             (string) $saisie['email'],
@@ -126,7 +134,7 @@ final class CalculDevisController
         $total = $net + $taxeSejour;
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
-        $lignes[] = ['Sous-total au tarif de base', $sousTotal];
+        $lignes[] = ['Sous-total selon les saisons', $sousTotal];
         $lignes[] = [
             sprintf('Remise %s (%d %%)', $typeRemise, $pourcentageRemise),
             -$montantRemise,
@@ -134,11 +142,6 @@ final class CalculDevisController
         $lignes[] = ['Net après remise', $net];
         $lignes[] = ['Taxe de séjour (à payer sur place)', $taxeSejour];
         $lignes[] = ['Total (net + taxe)', $total];
-
-        for ($nuit = 0; $nuit < $nombreNuits; $nuit++) {
-            $dateNuit = Dates::ajouter((string) $saisie['arrivee'], $nuit);
-            $detail[] = [$dateNuit, $prixParNuit];
-        }
 
         return $this->resultat($erreurs, $lignes, $detail);
     }
@@ -159,12 +162,7 @@ final class CalculDevisController
     private function contientHauteSaison(string $arrivee, string $depart): bool
     {
         foreach (Dates::nuits($arrivee, $depart) as $nuit) {
-            $moisJour = substr($nuit, 5);
-            if (
-                ($moisJour >= '07-15' && $moisJour <= '09-15')
-                || $moisJour >= '12-15'
-                || $moisJour <= '01-05'
-            ) {
+            if ($this->saisons->nuitEnHauteSaison($nuit)) {
                 return true;
             }
         }
