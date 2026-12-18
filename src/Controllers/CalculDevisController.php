@@ -117,8 +117,7 @@ final class CalculDevisController
         $prixParNuit = (int) $bungalow['prix_base'];
         $sousTotal = 0;
         foreach (Dates::nuits((string) $saisie['arrivee'], (string) $saisie['depart']) as $nuit) {
-            $pourcentageSaison = $this->saisons->pourcentagePourNuit($nuit);
-            $prixNuit = $this->arrondirPourcentage($prixParNuit, $pourcentageSaison);
+            $prixNuit = $this->saisons->prixPourNuit($prixParNuit, $nuit);
             $sousTotal += $prixNuit;
             $detail[] = [$nuit, $prixNuit];
         }
