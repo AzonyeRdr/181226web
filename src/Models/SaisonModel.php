@@ -64,32 +64,7 @@ final class SaisonModel
 
     public function nuitEnHauteSaison(string $date): bool
     {
-        if (Dates::lire($date) === null) {
-            throw new \InvalidArgumentException('Date de nuit invalide.');
-        }
-
-        if ($this->saisons === null) {
-            $this->saisons = $this->db->query(
-                'SELECT nom, debut_mmdd, fin_mmdd, pourcentage FROM saison ORDER BY id'
-            )->fetchAll(PDO::FETCH_ASSOC);
-        }
-
-        $moisJour = substr($date, 5);
-        foreach ($this->saisons as $saison) {
-            if (strtolower($saison['nom']) !== 'haute') {
-                continue;
-            }
-
-            $debut = $saison['debut_mmdd'];
-            $fin = $saison['fin_mmdd'];
-            if ($debut <= $fin
-                ? ($moisJour >= $debut && $moisJour <= $fin)
-                : ($moisJour >= $debut || $moisJour <= $fin)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->pourcentagePourNuit($date) === 150;
     }
 
     public function nombreNuitsMinimum(string $arrivee, string $depart): int
