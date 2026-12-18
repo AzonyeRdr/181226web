@@ -72,6 +72,18 @@ final class CalculDevisController
             $lignes[] = ['Disponibilité', 'Le bungalow est libre pour les dates demandées.'];
         }
 
+
+
+        $erreursSejour = $this->reservations->verifierSejour(
+            (int) $saisie['adultes'],
+            (string) $saisie['arrivee'],
+            (string) $saisie['depart']
+        );
+
+        if ($erreursSejour !== []) {
+            return $this->resultat($erreursSejour, $lignes, $detail);
+        }
+
         $adultes = (int) $saisie['adultes'];
         $enfants = (int) $saisie['enfants'];
         $placesOccupees = $adultes + (int) ceil($enfants / 2);
