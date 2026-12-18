@@ -1,80 +1,141 @@
 <?php
+declare(strict_types=1);
+
+namespace Bungalows\Controllers;
+
+use Bungalows\Dates;
 use Bungalows\Models\BungalowModel;
-function calculerDevis(array $saisie) : array
+use Bungalows\Models\ReservationModel;
+use invalidArgumentException;
+
+use Flight;
+
+final class CalculDevisController
 {
-    $erreurs = [];
-    $lignes = [];
-    $detail = [];
-    $reservable = false;
-
-    if (empty($saisie['id_bungalow'])) {
-        $erreurs[] = 'Veuillez sélectionner un bungalow.';
-    }
-    if (empty($saisie['nom_client'])) {
-        $erreurs[] = 'Veuillez saisir votre nom.';
-    }
-    if (empty($saisie['email'])) {
-        $erreurs[] = 'Veuillez saisir votre email.';
-    }
-    if (empty($saisie['arrivee'])) {
-        $erreurs[] = 'Veuillez saisir la date d\'arrivée.';
-    }
-    if (empty($saisie['depart'])) {
-        $erreurs[] = 'Veuillez saisir la date de départ.';
+    public function __construct(
+        private BungalowModel $bungalows,
+        private ReservationModel $reservations,
+    ) {
     }
 
-    if (!verifierDate($saisie['arrivee'])) {
-        $erreurs[] = 'La date d\'arrivée est invalide.';
-    }
-    if (!verifierDate($saisie['depart'])) {
-        $erreurs[] = 'La date de départ est invalide.';
-    }
-    if (!verifierEcartDates($saisie['arrivee'], $saisie['depart'])) {
-        $erreurs[] = 'La date de départ doit être après la date d\'arrivée.';
+    public function calculer(): void
+    {
+        $saisie = $this->demande();
+        $resultat = $this->calculerResultat($saisie);
+        $jour = $this->jourDuFormulaire();
+
+        Flight::render('accueil', [
+            'bungalows' => $this->bungalows->tous(),
+            'reservations' => $this->reservations->toutesAvecBungalow(),
+            'jour' => $jour,
+            'saisie' => $saisie,
+            'resultat' => $resultat,
+            'message' => null,
+        ]);
     }
 
-    if (empty($erreurs)) {
-        $nbNuits = (strtotime($saisie['depart']) - strtotime($saisie['arrivee'])) / 86400;
-        $bungalowModel = new BungalowModel($GLOBALS['db']);
-        $prixParNuit = $bungalowModel->trouverParId((int)$saisie['id_bungalow'])['prix_base'] ?? 0;
-        $total = $nbNuits * $prixParNuit;
+    /** @param array<string, int|string> $saisie
+     *  @return array{erreurs: list<string>, lignes: list<array{string, int|string}>, detail: list<array{string, int}>, reservable: bool}
+     */
+    private function calculerResultat(array $saisie): array
+    {
+        $erreurs = [];
+        $lignes = [];
+        $detail = [];
 
-        $lignes[] = ['Nombre de nuits', $nbNuits];
-        $lignes[] = ['Prix par nuit', number_format($prixParNuit, 0, ',', ' ') . ' Ar'];
-        $lignes[] = ['Total', number_format($total, 0, ',', ' ') . ' Ar'];
+        $arrivee = Dates::lire((string) $saisie['arrivee']);
+        $depart = Dates::lire((string) $saisie['depart']);
 
-        // Détail par nuit
-        for ($i = 0; $i < $nbNuits; $i++) {
-            $dateNuit = date('Y-m-d', strtotime("+$i days", strtotime($saisie['arrivee'])));
-            $detail[] = [$dateNuit, number_format($prixParNuit, 0, ',', ' ') . ' Ar'];
+        if ($arrivee === null || $depart === null) {
+            $erreurs[] = 'Les dates d’arrivée et de départ doivent être valides.';
+            return $this->resultat($erreurs, $lignes, $detail);
         }
 
-        // Vérification de la disponibilité fictive
-        $reservable = estDisponible($saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart']);
+        if ($depart <= $arrivee) {
+            $erreurs[] = 'La date de départ doit être après la date d’arrivée.';
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+
+        $bungalow = $this->bungalows->trouverParId((int) $saisie['id_bungalow']);
+        if ($bungalow === null) {
+            $erreurs[] = 'Le bungalow sélectionné n’existe pas.';
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+
+        $disponible = $this->reservations->estDisponible(
+            (int) $saisie['id_bungalow'],
+            (string) $saisie['arrivee'],
+            (string) $saisie['depart']
+        );
+
+        if (!$disponible) {
+            $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation confirmée ou fermeture).';
+        } else {
+            $lignes[] = ['Disponibilité', 'Le bungalow est libre pour les dates demandées.'];
+        }
+
+        $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $prixParNuit = (int) $bungalow['prix_base'];
+        $sousTotal = $nombreNuits * $prixParNuit;
+        $remise = $this->remiseLongueDuree($nombreNuits, $sousTotal);
+        $net = $sousTotal - $remise['montant'];
+
+        $lignes[] = ['Nombre de nuits', $nombreNuits];
+        $lignes[] = ['Sous-total au tarif de base', $sousTotal];
+        $lignes[] = [
+            sprintf('Remise longue durée (%d %%)', $remise['pourcentage']),
+            -$remise['montant'],
+        ];
+        $lignes[] = ['Net après remise longue durée', $net];
+
+        for ($nuit = 0; $nuit < $nombreNuits; $nuit++) {
+            $dateNuit = Dates::ajouter((string) $saisie['arrivee'], $nuit);
+            $detail[] = [$dateNuit, $prixParNuit];
+        }
+
+        return $this->resultat($erreurs, $lignes, $detail);
     }
 
-    return [
-        'erreurs' => $erreurs,
-        'lignes' => $lignes,
-        'detail' => $detail,
-        'reservable' => $reservable,
-    ];
-
-    function verifierDate(string $date): bool
+    /** @param list<string> $erreurs
+     *  @param list<array{string, int|string}> $lignes
+     *  @param list<array{string, int}> $detail
+     */
+    private function resultat(array $erreurs, array $lignes, array $detail): array
     {
-        $d = DateTime::createFromFormat('Y-m-d', $date);
-        return $d && $d->format('Y-m-d') === $date;
+        return [
+            'erreurs' => $erreurs,
+            'lignes' => $lignes,
+            'detail' => $detail,
+            'reservable' => false,
+        ];
     }
 
-    function verifierEcartDates(string $arrivee, string $depart): bool
+    /** @return array{id_bungalow: int, nom_client: string, email: string, arrivee: string, depart: string, adultes: int, enfants: int} */
+    private function demande(): array
     {
-        $dateArrivee = DateTime::createFromFormat('Y-m-d', $arrivee);
-        $dateDepart = DateTime::createFromFormat('Y-m-d', $depart);
-        return $dateArrivee && $dateDepart && $dateArrivee < $dateDepart;
+        $donnees = Flight::request()->data;
+
+        return [
+            'id_bungalow' => (int) $donnees->id_bungalow,
+            'nom_client' => trim((string) $donnees->nom_client),
+            'email' => trim((string) $donnees->email),
+            'arrivee' => (string) $donnees->arrivee,
+            'depart' => (string) $donnees->depart,
+            'adultes' => (int) $donnees->adultes,
+            'enfants' => (int) $donnees->enfants,
+        ];
     }
 
+    private function jourDuFormulaire(): string
+    {
+        $requete = Flight::request();
+        $jour = (string) ($requete->data->jour ?: $requete->query->jour);
 
-    function remiseLongueDuree(int $nombreNuits, int $sousTotal): array
+        return $jour !== '' ? $jour : date('Y-m-d');
+    }
+
+    /** @return array{type: string, pourcentage: int, montant: int} */
+    private function remiseLongueDuree(int $nombreNuits, int $sousTotal): array
     {
         if ($nombreNuits < 0 || $sousTotal < 0) {
             throw new InvalidArgumentException('Le nombre de nuits et le sous-total doivent être positifs ou nuls.');
@@ -96,4 +157,3 @@ function calculerDevis(array $saisie) : array
         ];
     }
 }
-?>
