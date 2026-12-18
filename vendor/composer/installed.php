@@ -3,7 +3,7 @@
         'name' => 'itu/bungalows-nosy-be',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '6edf198f6516604dc7019b66a7d72bdbdc027d66',
+        'reference' => 'dd74f5437d23a5e9009699960f6576e42d312924',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -22,7 +22,7 @@
         'itu/bungalows-nosy-be' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '6edf198f6516604dc7019b66a7d72bdbdc027d66',
+            'reference' => 'dd74f5437d23a5e9009699960f6576e42d312924',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

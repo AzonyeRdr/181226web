@@ -16,4 +16,12 @@ final class BungalowModel
     {
         return $this->db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll();
     }
+
+    public function trouverParId(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM bungalow WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $bungalow = $stmt->fetch();
+        return $bungalow ?: null;
+    }
 }
