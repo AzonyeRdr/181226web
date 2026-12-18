@@ -25,6 +25,68 @@ final class ReservationModel
         )->fetchAll();
     }
 
+    public function trouverParId(int $id): ?array
+    {
+        $requete = $this->db->prepare('SELECT * FROM reservation WHERE id = :id');
+        $requete->execute(['id' => $id]);
+        $reservation = $requete->fetch();
+
+        return $reservation ?: null;
+    }
+
+    public function pourcentagePenalite(int $joursAvantArrivee, bool $hauteSaison): int
+    {
+        if ($joursAvantArrivee < 0) {
+            return 100;
+        }
+
+        if ($hauteSaison) {
+            return match (true) {
+                $joursAvantArrivee >= 28 => 0,
+                $joursAvantArrivee >= 14 => 30,
+                $joursAvantArrivee >= 4 => 70,
+                default => 100,
+            };
+        }
+
+        return match (true) {
+            $joursAvantArrivee >= 14 => 0,
+            $joursAvantArrivee >= 7 => 30,
+            $joursAvantArrivee >= 2 => 70,
+            default => 100,
+        };
+    }
+
+    /** @return array{penalite: int, remboursement: int, reste_du: int} */
+    public function calculerMontantsAnnulation(int $net, int $verse, int $pourcentage): array
+    {
+        $penalite = intdiv($net * $pourcentage + 50, 100);
+
+        return [
+            'penalite' => $penalite,
+            'remboursement' => max(0, $verse - $penalite),
+            'reste_du' => max(0, $penalite - $verse),
+        ];
+    }
+
+    public function enregistrerAnnulation(int $id, string $jour, int $penalite, int $remboursement): bool
+    {
+        $requete = $this->db->prepare(
+            "UPDATE reservation
+             SET statut = 'ANNULEE', penalite = :penalite,
+                 remboursement = :remboursement, annulee_le = :jour
+             WHERE id = :id AND statut = 'CONFIRMEE' AND depart > :jour"
+        );
+        $requete->execute([
+            'penalite' => $penalite,
+            'remboursement' => $remboursement,
+            'jour' => $jour,
+            'id' => $id,
+        ]);
+
+        return $requete->rowCount() === 1;
+    }
+
     public function estDisponible(
         int $idBungalow,
         string $arrivee,

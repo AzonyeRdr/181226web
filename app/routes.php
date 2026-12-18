@@ -15,7 +15,8 @@ $saisons = new SaisonModel($db);
 
 $accueil = new AccueilController(
     $bungalows,
-    $reservations
+    $reservations,
+    $saisons
 );
 
 $calculDevis = new CalculDevisController(
@@ -26,7 +27,5 @@ $calculDevis = new CalculDevisController(
 
 Flight::route('GET /', [$accueil, 'index']);
 Flight::route('POST /devis', [$calculDevis, 'calculer']);
-
-// À ajouter selon tp-etudiant.md :
-// POST /reserver
+Flight::route('POST /annuler/@id', [$accueil, 'annuler']);
 // POST /annuler/@id

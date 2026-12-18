@@ -211,7 +211,7 @@ $s = $saisie;
             <td><?= $e($r['arrivee']) ?> → <?= $e($r['depart']) ?></td>
             <td class="n"><?= $ar($r['net']) ?></td>
             <td class="n"><?= $ar($r['verse']) ?></td>
-            <td><?= $e($r['statut']) ?><?= $r['statut'] === 'ANNULEE' ? ' (pénalité ' . $ar($r['penalite']) . ', remb. ' . $ar($r['remboursement']) . ')' : '' ?></td>
+            <td><?= $e($r['statut']) ?><?= $r['statut'] === 'ANNULEE' ? ' (pénalité ' . $ar($r['penalite']) . ', remb. ' . $ar($r['remboursement']) . ', reste dû ' . $ar(max(0, (int) $r['penalite'] - (int) $r['verse'])) . ')' : '' ?></td>
             <td><?php if ($r['statut'] === 'CONFIRMEE'): ?>
                 <form method="post" action="/annuler/<?= $e($r['id']) ?>"><input type="hidden" name="jour" value="<?= $e($jour) ?>"><button>Annuler</button></form>
               <?php endif; ?>
