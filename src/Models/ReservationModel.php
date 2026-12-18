@@ -33,6 +33,23 @@ final class ReservationModel
         return $reservation ?: null;
     }
 
+    /** @param array{id_bungalow: int, nom_client: string, email: string, arrivee: string, depart: string, adultes: int, enfants: int, net: int, taxe: int, verse: int, cree_le: string} $donnees */
+    public function creer(array $donnees): int
+    {
+        $requete = $this->db->prepare(
+            'INSERT INTO reservation (
+                id_bungalow, nom_client, email, arrivee, depart, adultes, enfants,
+                net, taxe, verse, cree_le
+            ) VALUES (
+                :id_bungalow, :nom_client, :email, :arrivee, :depart, :adultes, :enfants,
+                :net, :taxe, :verse, :cree_le
+            )'
+        );
+        $requete->execute($donnees);
+
+        return (int) $this->db->lastInsertId();
+    }
+
     public function pourcentagePenalite(int $joursAvantArrivee, bool $hauteSaison): int
     {
         if ($joursAvantArrivee < 0) {
@@ -201,16 +218,20 @@ final class ReservationModel
         }
     }
 
-    function verifierCapacite(int $idBungalow, int $adultes, int $enfants): bool
+    public function verifierCapacite(int $idBungalow, int $adultes, int $enfants): bool
     {
-        $B = new BungalowModel($this->db);
-        $Bungalow = $B->trouverParId($idBungalow);
-        $capaciteRequis = $adultes + $enfants / 2;
-        $resulte = ceil($capaciteRequis);
-        if ($Bungalow["capacite"] < $capaciteRequis) {
+        if ($adultes < 0 || $enfants < 0) {
             return false;
         }
-        return true;
+
+        $bungalow = (new BungalowModel($this->db))->trouverParId($idBungalow);
+        if ($bungalow === null) {
+            return false;
+        }
+
+        $placesRequises = $adultes + (int) ceil($enfants / 2);
+
+        return $placesRequises <= (int) $bungalow['capacite'];
     }
 
     public function verifierSejour(int $adultes, string $arrivee, string $depart): array

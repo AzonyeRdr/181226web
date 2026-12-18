@@ -126,7 +126,7 @@ final class CalculDevisController
             $erreursDemande[] = "Le nombre d'enfants ne peut pas etre negatif.";
         }
         if ($adultes >= 0 && $enfants >= 0
-            && $adultes + (int) ceil($enfants / 2) > (int) $bungalow['capacite']) {
+            && !$this->reservations->verifierCapacite((int) $saisie['id_bungalow'], $adultes, $enfants)) {
             $erreursDemande[] = 'La capacite du bungalow est depassee.';
         }
         if ($erreursDemande !== []) {
