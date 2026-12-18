@@ -50,7 +50,7 @@ function calculerDevis(array $saisie) : array
         }
 
         // Vérification de la disponibilité fictive
-        $reservable = true; // Supposons que le bungalow est disponible
+        $reservable = estDisponible($saisie['id_bungalow'], $saisie['arrivee'], $saisie['depart']);
     }
 
     return [
