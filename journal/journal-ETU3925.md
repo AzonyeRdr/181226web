@@ -1,8 +1,8 @@
 # Journal de bord individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** ANDRIAMANANTENA Nia Itokiana
+**Numéro étudiant :** ETU3925
+**Binôme avec :** RANDRIANARIVELO  Aina Nathanael (ETU4014)
 
 ## Mode d'emploi
 
@@ -17,10 +17,17 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
-| 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 | | | | | | |
-| 2 | | | | | | |
-| 3 | | | | | | |
+| 0 | 18/12 11h54 | 1 | Contrôle de capacité (R1) | `56c962a` | Vanille 2/5 : refus | ajout des routes |
+| 1 | 18/12 12h15 | 1 | R3 | `13e9963` | | |
+| 2 | 18/12 12h33| 1 | R4 | `2e9bad3` | | |
+| 3 | 18/12 13h10|2 | R5| `8ac3c70`| | |
+| 4 | 18/12 13h55|2 | R6| `2a8d58`| | |
+| 5 | 18/12 14h10|3 | R13| `4e0f9e6`| | |
+| 6 | 18/12 14h20|3 | R14| `21b437f`| | |
+
+
+
+
 
 ## Relectures croisées
 
@@ -36,6 +43,6 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | |
-| 2 | `niveau-2` | |
-| 3 | `niveau-3` | |
+| 1 | `niveau-1` | `2e9bad3` |
+| 2 | `niveau-2` | `2a8d58d` |
+| 3 | `niveau-3` | `21b437f` |
