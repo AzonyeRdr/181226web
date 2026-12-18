@@ -20,10 +20,9 @@ Pour repartir de zéro : supprimer ce fichier.
 | `app/bootstrap.php` | Charge Composer, configure Flight et démarre l'application |
 | `app/routes.php` | Déclaration des routes Flight |
 | `src/Controllers/AccueilController.php` | Contrôleur de la page d'accueil, coordonne modèles et vue |
-| `src/Controllers/CalculDevisController.php` | Contrôle les dates, la disponibilité et prépare le calcul du devis |
+| `src/Controllers/CalculDevisController.php` | Calcule le devis et applique les remises de longue durée et fidélité |
 | `src/Models/BungalowModel.php` | Lecture des bungalows depuis SQLite |
-| `src/Models/ReservationModel.php` | Lecture des réservations et vérification de disponibilité |
-| `src/Models/TarificationModel.php` | Calcul de la remise de longue durée (R8) |
+| `src/Models/ReservationModel.php` | Lecture des réservations, vérification de disponibilité et comptage des séjours terminés |
 | `app/views/accueil.php` | Vue unique |
 | `src/Base.php` | Connexion SQLite |
 | `src/Dates.php` | Petits outils de dates |

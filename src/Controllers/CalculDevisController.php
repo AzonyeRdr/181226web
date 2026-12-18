@@ -6,7 +6,7 @@ namespace Bungalows\Controllers;
 use Bungalows\Dates;
 use Bungalows\Models\BungalowModel;
 use Bungalows\Models\ReservationModel;
-use invalidArgumentException;
+use InvalidArgumentException;
 
 use Flight;
 
@@ -77,16 +77,35 @@ final class CalculDevisController
         $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
         $prixParNuit = (int) $bungalow['prix_base'];
         $sousTotal = $nombreNuits * $prixParNuit;
-        $remise = $this->remiseLongueDuree($nombreNuits, $sousTotal);
-        $net = $sousTotal - $remise['montant'];
+        $remiseDuree = $this->remiseLongueDuree($nombreNuits, $sousTotal);
+        $nombreSejoursTermines = $this->reservations->nombreSejoursTermines(
+            (string) $saisie['email'],
+            $this->jourDuFormulaire()
+        );
+        $remiseFidelitePourcentage = $this->remiseFidelitePourcentage(
+            $nombreSejoursTermines,
+            $this->contientHauteSaison((string) $saisie['arrivee'], (string) $saisie['depart'])
+        );
+
+        if ($remiseDuree['pourcentage'] >= $remiseFidelitePourcentage) {
+            $typeRemise = $remiseDuree['pourcentage'] > 0 ? 'longue durée' : 'aucune';
+            $pourcentageRemise = $remiseDuree['pourcentage'];
+            $montantRemise = $remiseDuree['montant'];
+        } else {
+            $typeRemise = 'fidélité';
+            $pourcentageRemise = $remiseFidelitePourcentage;
+            $montantRemise = $this->arrondirPourcentage($sousTotal, $pourcentageRemise);
+        }
+
+        $net = $sousTotal - $montantRemise;
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
         $lignes[] = ['Sous-total au tarif de base', $sousTotal];
         $lignes[] = [
-            sprintf('Remise longue durée (%d %%)', $remise['pourcentage']),
-            -$remise['montant'],
+            sprintf('Remise %s (%d %%)', $typeRemise, $pourcentageRemise),
+            -$montantRemise,
         ];
-        $lignes[] = ['Net après remise longue durée', $net];
+        $lignes[] = ['Net après remise', $net];
 
         for ($nuit = 0; $nuit < $nombreNuits; $nuit++) {
             $dateNuit = Dates::ajouter((string) $saisie['arrivee'], $nuit);
@@ -94,6 +113,41 @@ final class CalculDevisController
         }
 
         return $this->resultat($erreurs, $lignes, $detail);
+    }
+
+    private function remiseFidelitePourcentage(int $nombreSejoursTermines, bool $contientHauteSaison): int
+    {
+        if ($contientHauteSaison) {
+            return 0;
+        }
+
+        return match (true) {
+            $nombreSejoursTermines >= 5 => 8,
+            $nombreSejoursTermines >= 2 => 5,
+            default => 0,
+        };
+    }
+
+    private function contientHauteSaison(string $arrivee, string $depart): bool
+    {
+        foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+            $moisJour = substr($nuit, 5);
+            if (
+                ($moisJour >= '07-15' && $moisJour <= '09-15')
+                || $moisJour >= '12-15'
+                || $moisJour <= '01-05'
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function arrondirPourcentage(int $montant, int $pourcentage): int
+    {
+        return intdiv($montant, 100) * $pourcentage
+            + intdiv(($montant % 100) * $pourcentage + 50, 100);
     }
 
     /** @param list<string> $erreurs
