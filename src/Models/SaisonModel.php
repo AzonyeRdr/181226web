@@ -44,6 +44,24 @@ final class SaisonModel
         return 100;
     }
 
+    public function prixPourNuit(int $prixBase, string $date): int
+    {
+        if ($prixBase < 0) {
+            throw new \InvalidArgumentException('Le prix de base doit être positif ou nul.');
+        }
+
+        $dateValide = Dates::lire($date);
+        if ($dateValide === null) {
+            throw new \InvalidArgumentException('Date de nuit invalide.');
+        }
+
+        $pourcentageSaison = $this->pourcentagePourNuit($date);
+        $pourcentageWeekEnd = in_array((int) $dateValide->format('N'), [5, 6], true) ? 120 : 100;
+        $numerateur = $prixBase * $pourcentageSaison * $pourcentageWeekEnd;
+
+        return intdiv($numerateur + 5000, 10000);
+    }
+
     public function nuitEnHauteSaison(string $date): bool
     {
         if (Dates::lire($date) === null) {
