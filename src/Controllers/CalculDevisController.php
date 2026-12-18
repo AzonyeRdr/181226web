@@ -124,6 +124,12 @@ final class CalculDevisController
         $net = $sousTotal - $montantRemise;
         $taxeSejour = 2000 * max(0, (int) $saisie['adultes']) * min(7, $nombreNuits);
         $total = $net + $taxeSejour;
+        $jour = $this->jourDuFormulaire();
+        if (Dates::lire($jour) === null) {
+            $erreurs[] = 'La date du jour simulée est invalide.';
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+        $acompte = $this->calculerAcompte($net, Dates::ecartJours($jour, (string) $saisie['arrivee']));
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
         $lignes[] = ['Sous-total au tarif de base', $sousTotal];
@@ -132,6 +138,7 @@ final class CalculDevisController
             -$montantRemise,
         ];
         $lignes[] = ['Net après remise', $net];
+        $lignes[] = ['Acompte à verser en ligne', $acompte];
         $lignes[] = ['Taxe de séjour (à payer sur place)', $taxeSejour];
         $lignes[] = ['Total (net + taxe)', $total];
 
@@ -141,6 +148,17 @@ final class CalculDevisController
         }
 
         return $this->resultat($erreurs, $lignes, $detail);
+    }
+
+    private function calculerAcompte(int $net, int $joursAvantArrivee): int
+    {
+        if ($joursAvantArrivee < 7) {
+            return $net;
+        }
+
+        $acompteArrondiAuMillier = intdiv($net * 3 + 9999, 10000) * 1000;
+
+        return min($net, $acompteArrondiAuMillier);
     }
 
     private function remiseFidelitePourcentage(int $nombreSejoursTermines, bool $contientHauteSaison): int
