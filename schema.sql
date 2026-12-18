@@ -38,3 +38,12 @@ CREATE TABLE reservation (
     CHECK (depart > arrivee)
 );
 CREATE INDEX idx_reservation_bungalow ON reservation(id_bungalow, arrivee, depart);
+
+
+CREATE TABLE saison (
+    id         INTEGER PRIMARY KEY,
+    nom        TEXT NOT NULL,
+    debut_mmdd TEXT NOT NULL,
+    fin_mmdd   TEXT NOT NULL,
+    pourcentage INTEGER NOT NULL CHECK (pourcentage > 0)
+);
