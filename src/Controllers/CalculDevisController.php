@@ -56,10 +56,39 @@ final class CalculDevisController
             return $this->resultat($erreurs, $lignes, $detail);
         }
 
+        $jourValide = Dates::lire($this->jourDuFormulaire());
+        if ($jourValide === null) {
+            $erreurs[] = 'La date de simulation est invalide.';
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+        if ($arrivee < $jourValide) {
+            $erreurs[] = "La date d'arrivee ne peut pas etre dans le passe.";
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+
         $bungalow = $this->bungalows->trouverParId((int) $saisie['id_bungalow']);
         if ($bungalow === null) {
             $erreurs[] = 'Le bungalow sélectionné n’existe pas.';
             return $this->resultat($erreurs, $lignes, $detail);
+        }
+
+        $erreursDemande = $this->reservations->verifierSejour(
+            (int) $saisie['adultes'],
+            (string) $saisie['arrivee'],
+            (string) $saisie['depart']
+        );
+        $adultes = (int) $saisie['adultes'];
+        $enfants = (int) $saisie['enfants'];
+
+        if ($enfants < 0) {
+            $erreursDemande[] = "Le nombre d'enfants ne peut pas etre negatif.";
+        }
+        if ($adultes >= 0 && $enfants >= 0
+            && $adultes + (int) ceil($enfants / 2) > (int) $bungalow['capacite']) {
+            $erreursDemande[] = 'La capacite du bungalow est depassee.';
+        }
+        if ($erreursDemande !== []) {
+            return $this->resultat($erreursDemande, $lignes, $detail);
         }
 
         $disponible = $this->reservations->estDisponible(
@@ -76,16 +105,6 @@ final class CalculDevisController
 
 
 
-        $erreursSejour = $this->reservations->verifierSejour(
-            (int) $saisie['adultes'],
-            (string) $saisie['arrivee'],
-            (string) $saisie['depart']
-        );
-
-        if ($erreursSejour !== []) {
-            return $this->resultat($erreursSejour, $lignes, $detail);
-        }
-
         $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
         $nuitsMinimum = $this->saisons->nombreNuitsMinimum(
             (string) $saisie['arrivee'],
@@ -97,17 +116,6 @@ final class CalculDevisController
                 'Le séjour doit durer au moins %d nuits pour cette période.',
                 $nuitsMinimum
             );
-            return $this->resultat($erreurs, $lignes, $detail);
-        }
-
-        $adultes = (int) $saisie['adultes'];
-        $enfants = (int) $saisie['enfants'];
-        $placesOccupees = $adultes + (int) ceil($enfants / 2);
-
-        if ($adultes < 1 || $enfants < 0) {
-            $erreurs[] = 'Il faut au moins un adulte et le nombre d’enfants ne peut pas être négatif.';
-        } elseif ($placesOccupees > (int) $bungalow['capacite']) {
-            $erreurs[] = 'La capacité du bungalow est dépassée.';
         }
 
         if ($erreurs !== []) {
@@ -144,11 +152,7 @@ final class CalculDevisController
         $net = $sousTotal - $montantRemise;
         $taxeSejour = 2000 * max(0, (int) $saisie['adultes']) * min(7, $nombreNuits);
         $total = $net + $taxeSejour;
-        $jour = $this->jourDuFormulaire();
-        if (Dates::lire($jour) === null) {
-            $erreurs[] = 'La date du jour simulée est invalide.';
-            return $this->resultat($erreurs, $lignes, $detail);
-        }
+        $jour = $jourValide->format('Y-m-d');
         $acompte = $this->calculerAcompte($net, Dates::ecartJours($jour, (string) $saisie['arrivee']));
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
