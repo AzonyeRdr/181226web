@@ -110,6 +110,8 @@ final class CalculDevisController
         }
 
         $net = $sousTotal - $montantRemise;
+        $taxeSejour = 2000 * max(0, (int) $saisie['adultes']) * min(7, $nombreNuits);
+        $total = $net + $taxeSejour;
 
         $lignes[] = ['Nombre de nuits', $nombreNuits];
         $lignes[] = ['Sous-total au tarif de base', $sousTotal];
@@ -118,6 +120,8 @@ final class CalculDevisController
             -$montantRemise,
         ];
         $lignes[] = ['Net après remise', $net];
+        $lignes[] = ['Taxe de séjour (à payer sur place)', $taxeSejour];
+        $lignes[] = ['Total (net + taxe)', $total];
 
         for ($nuit = 0; $nuit < $nombreNuits; $nuit++) {
             $dateNuit = Dates::ajouter((string) $saisie['arrivee'], $nuit);
