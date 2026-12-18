@@ -76,4 +76,21 @@ final class ReservationModel
 
         return (int) $requete->fetchColumn();
     }
+
+    function verifierCapacite(int $idBungalow, int $adultes, int $enfants): bool
+    {
+        $requete = $this->db->prepare(
+            "SELECT capacite_adultes, capacite_enfants
+             FROM bungalow
+             WHERE id = :id"
+        );
+        $requete->execute(['id' => $idBungalow]);
+        $capaciteRequis = $adultes + $enfants/2;
+        $resule = ceil($capaciteRequis);
+        $capacites = $requete->fetch();
+        if($capacites < $capaciteRequis){
+            return false;
+        }
+        return true;
+    }
 }

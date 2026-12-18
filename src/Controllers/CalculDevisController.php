@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bungalows\Controllers;
@@ -15,8 +16,7 @@ final class CalculDevisController
     public function __construct(
         private BungalowModel $bungalows,
         private ReservationModel $reservations,
-    ) {
-    }
+    ) {}
 
     public function calculer(): void
     {
@@ -34,9 +34,7 @@ final class CalculDevisController
         ]);
     }
 
-    /** @param array<string, int|string> $saisie
-     *  @return array{erreurs: list<string>, lignes: list<array{string, int|string}>, detail: list<array{string, int}>, reservable: bool}
-     */
+
     private function calculerResultat(array $saisie): array
     {
         $erreurs = [];
@@ -72,6 +70,20 @@ final class CalculDevisController
             $erreurs[] = 'Le bungalow est indisponible sur cette période (réservation confirmée ou fermeture).';
         } else {
             $lignes[] = ['Disponibilité', 'Le bungalow est libre pour les dates demandées.'];
+        }
+
+        $adultes = (int) $saisie['adultes'];
+        $enfants = (int) $saisie['enfants'];
+        $placesOccupees = $adultes + (int) ceil($enfants / 2);
+
+        if ($adultes < 1 || $enfants < 0) {
+            $erreurs[] = 'Il faut au moins un adulte et le nombre d’enfants ne peut pas être négatif.';
+        } elseif ($placesOccupees > (int) $bungalow['capacite']) {
+            $erreurs[] = 'La capacité du bungalow est dépassée.';
+        }
+
+        if ($erreurs !== []) {
+            return $this->resultat($erreurs, $lignes, $detail);
         }
 
         $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
