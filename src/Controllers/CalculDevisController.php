@@ -86,6 +86,20 @@ final class CalculDevisController
             return $this->resultat($erreursSejour, $lignes, $detail);
         }
 
+        $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $nuitsMinimum = $this->saisons->nombreNuitsMinimum(
+            (string) $saisie['arrivee'],
+            (string) $saisie['depart']
+        );
+
+        if ($nombreNuits < $nuitsMinimum) {
+            $erreurs[] = sprintf(
+                'Le séjour doit durer au moins %d nuits pour cette période.',
+                $nuitsMinimum
+            );
+            return $this->resultat($erreurs, $lignes, $detail);
+        }
+
         $adultes = (int) $saisie['adultes'];
         $enfants = (int) $saisie['enfants'];
         $placesOccupees = $adultes + (int) ceil($enfants / 2);
@@ -100,7 +114,6 @@ final class CalculDevisController
             return $this->resultat($erreurs, $lignes, $detail);
         }
 
-        $nombreNuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
         $prixParNuit = (int) $bungalow['prix_base'];
         $sousTotal = 0;
         foreach (Dates::nuits((string) $saisie['arrivee'], (string) $saisie['depart']) as $nuit) {

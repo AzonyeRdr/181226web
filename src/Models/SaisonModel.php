@@ -73,4 +73,24 @@ final class SaisonModel
 
         return false;
     }
+
+    public function nombreNuitsMinimum(string $arrivee, string $depart): int
+    {
+        $nuits = Dates::nuits($arrivee, $depart);
+        $contientHauteSaison = false;
+
+        foreach ($nuits as $nuit) {
+            $moisJour = substr($nuit, 5);
+
+            if ($moisJour >= '12-24' || $moisJour <= '01-01') {
+                return 5;
+            }
+
+            if ($this->nuitEnHauteSaison($nuit)) {
+                $contientHauteSaison = true;
+            }
+        }
+
+        return $contientHauteSaison ? 3 : 1;
+    }
 }
