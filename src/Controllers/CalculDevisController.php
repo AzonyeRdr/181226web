@@ -72,10 +72,28 @@ function calculerDevis(array $saisie) : array
         $dateDepart = DateTime::createFromFormat('Y-m-d', $depart);
         return $dateArrivee && $dateDepart && $dateArrivee < $dateDepart;
     }
+
+
+    function remiseLongueDuree(int $nombreNuits, int $sousTotal): array
+    {
+        if ($nombreNuits < 0 || $sousTotal < 0) {
+            throw new InvalidArgumentException('Le nombre de nuits et le sous-total doivent être positifs ou nuls.');
+        }
+
+        $pourcentage = match (true) {
+            $nombreNuits >= 14 => 15,
+            $nombreNuits >= 7 => 10,
+            default => 0,
+        };
+
+        $montant = intdiv($sousTotal, 100) * $pourcentage
+            + intdiv(($sousTotal % 100) * $pourcentage + 50, 100);
+
+        return [
+            'type' => $pourcentage > 0 ? 'longue durée' : 'aucune',
+            'pourcentage' => $pourcentage,
+            'montant' => $montant,
+        ];
+    }
 }
-
-
-
-
-
 ?>
