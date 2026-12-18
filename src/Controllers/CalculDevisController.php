@@ -1,81 +1,65 @@
 <?php
-use Bungalows\Models\BungalowModel;
-function calculerDevis(array $saisie) : array
+declare(strict_types=1);
+
+function dateValide(string $date): ?DateTimeImmutable
+{
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $erreurs = DateTimeImmutable::getLastErrors();
+
+    if (
+        $d === false
+        || ($erreurs !== false && ($erreurs['warning_count'] > 0 || $erreurs['error_count'] > 0))
+        || $d->format('Y-m-d') !== $date
+    ) {
+        return null;
+    }
+
+    return $d;
+}
+
+function calculerDevis(array $saisie, string $jour, int $prixParNuit): array
 {
     $erreurs = [];
-    $lignes = [];
-    $detail = [];
-    $reservable = false;
+    $arrivee = dateValide($saisie['arrivee'] ?? '');
+    $depart = dateValide($saisie['depart'] ?? '');
+    $dateDuJour = dateValide($jour);
 
-    if (empty($saisie['id_bungalow'])) {
-        $erreurs[] = 'Veuillez sélectionner un bungalow.';
+    if ($dateDuJour === null) {
+        $erreurs[] = 'La date du jour est invalide.';
     }
-    if (empty($saisie['nom_client'])) {
-        $erreurs[] = 'Veuillez saisir votre nom.';
+    if ($arrivee === null) {
+        $erreurs[] = 'La date d’arrivée est invalide.';
+    } elseif ($dateDuJour !== null && $arrivee < $dateDuJour) {
+        $erreurs[] = 'La date d’arrivée ne peut pas être dans le passé.';
     }
-    if (empty($saisie['email'])) {
-        $erreurs[] = 'Veuillez saisir votre email.';
-    }
-    if (empty($saisie['arrivee'])) {
-        $erreurs[] = 'Veuillez saisir la date d\'arrivée.';
-    }
-    if (empty($saisie['depart'])) {
-        $erreurs[] = 'Veuillez saisir la date de départ.';
-    }
-
-    if (!verifierDate($saisie['arrivee'])) {
-        $erreurs[] = 'La date d\'arrivée est invalide.';
-    }
-    if (!verifierDate($saisie['depart'])) {
+    if ($depart === null) {
         $erreurs[] = 'La date de départ est invalide.';
     }
-    if (!verifierEcartDates($saisie['arrivee'], $saisie['depart'])) {
-        $erreurs[] = 'La date de départ doit être après la date d\'arrivée.';
+    if ($arrivee !== null && $depart !== null && $depart <= $arrivee) {
+        $erreurs[] = 'La date de départ doit être après la date d’arrivée.';
     }
 
-    if (empty($erreurs)) {
-        $nbNuits = (strtotime($saisie['depart']) - strtotime($saisie['arrivee'])) / 86400;
-        $bungalowModel = new BungalowModel($GLOBALS['db']);
-        $prixParNuit = $bungalowModel->trouverParId((int)$saisie['id_bungalow'])['prix_base'] ?? 0;
-        $total = $nbNuits * $prixParNuit;
+    if ($erreurs !== []) {
+        return ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false];
+    }
 
-        $lignes[] = ['Nombre de nuits', $nbNuits];
-        $lignes[] = ['Prix par nuit', number_format($prixParNuit, 0, ',', ' ') . ' Ar'];
-        $lignes[] = ['Total', number_format($total, 0, ',', ' ') . ' Ar'];
+    $nuits = (int) $arrivee->diff($depart)->days;
+    $total = $nuits * $prixParNuit;
+    $detail = [];
 
-        // Détail par nuit
-        for ($i = 0; $i < $nbNuits; $i++) {
-            $dateNuit = date('Y-m-d', strtotime("+$i days", strtotime($saisie['arrivee'])));
-            $detail[] = [$dateNuit, number_format($prixParNuit, 0, ',', ' ') . ' Ar'];
-        }
-
-        // Vérification de la disponibilité fictive
-        $reservable = true; // Supposons que le bungalow est disponible
+    for ($i = 0; $i < $nuits; $i++) {
+        $nuit = $arrivee->modify("+$i days")->format('Y-m-d');
+        $detail[] = [$nuit, $prixParNuit];
     }
 
     return [
-        'erreurs' => $erreurs,
-        'lignes' => $lignes,
+        'erreurs' => [],
+        'lignes' => [
+            ['Nombre de nuits', $nuits],
+            ['Prix par nuit', $prixParNuit],
+            ['Total', $total],
+        ],
         'detail' => $detail,
-        'reservable' => $reservable,
+        'reservable' => true,
     ];
-
-    function verifierDate(string $date): bool
-    {
-        $d = DateTime::createFromFormat('Y-m-d', $date);
-        return $d && $d->format('Y-m-d') === $date;
-    }
-
-    function verifierEcartDates(string $arrivee, string $depart): bool
-    {
-        $dateArrivee = DateTime::createFromFormat('Y-m-d', $arrivee);
-        $dateDepart = DateTime::createFromFormat('Y-m-d', $depart);
-        return $dateArrivee && $dateDepart && $dateArrivee < $dateDepart;
-    }
 }
-
-
-
-
-
-?>

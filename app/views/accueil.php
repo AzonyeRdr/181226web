@@ -144,6 +144,7 @@ $s = $saisie;
         <label>Adultes <input type="number" name="adultes" min="0" value="<?= $e($s['adultes'] ?? 2) ?>"></label>
         <label>Enfants (moins de 12 ans) <input type="number" name="enfants" min="0" value="<?= $e($s['enfants'] ?? 0) ?>"></label>
         <label>&nbsp;<button type="submit">Calculer le devis</button></label>
+        
       </form>
     </section>
 
