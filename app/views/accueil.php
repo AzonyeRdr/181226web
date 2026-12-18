@@ -229,30 +229,15 @@ $s = $saisie;
 <script>
 const input1 = document.querySelector('input[name="arrivee"]');
 const input2 = document.querySelector('input[name="depart"]');
+const formulaire = input1.form;
 
-function verifierStructureDate(){
-  const regex = /^\d{4}-\d{2}-\d{2}$/;
-  if(!regex.test(input1.value) || !regex.test(input2.value)) {
-    alert("Veuillez entrer des dates au format AAAA-MM-JJ.");
-    input1.value = '';
-    input2.value = '';
-  }
-}
-
-function verifierDates() {
+formulaire.addEventListener('submit', (event) => {
   if (!input1.value || !input2.value) return;
 
-  const date1 = new Date(input1.value);
-  const date2 = new Date(input2.value);
-
-  if (date2 <= date1) {
+  if (input2.value <= input1.value) {
+    event.preventDefault();
     alert("La date de départ doit être après la date d'arrivée.");
-    input2.value = '';
   }
-}
-input1.addEventListener('change', verifierStructureDate);
-input2.addEventListener('change', verifierStructureDate);
-input1.addEventListener('change', verifierDates);
-input2.addEventListener('change', verifierDates);
+});
 
 </script>
