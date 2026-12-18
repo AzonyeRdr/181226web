@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+
+use Bungalows\Controllers\AccueilController;
+use Bungalows\Base;
+use Bungalows\Models\BungalowModel;
+use Bungalows\Models\ReservationModel;
+
+$db = Base::ouvrir();
+$accueil = new AccueilController(
+    new BungalowModel($db),
+    new ReservationModel($db)
+);
+
+Flight::route('GET /', [$accueil, 'index']);
+
+// À ajouter selon tp-etudiant.md :
+// POST /devis
+// POST /reserver
+// POST /annuler/@id

@@ -16,14 +16,21 @@ Pour repartir de zéro : supprimer ce fichier.
 
 | Fichier | Rôle |
 |---|---|
-| `public/index.php` | Routes Flight : seule la page d'accueil existe |
-| `app/views/accueil.php` | Page unique |
+| `public/index.php` | Point d'entrée HTTP minimal |
+| `app/bootstrap.php` | Charge Composer, configure Flight et démarre l'application |
+| `app/routes.php` | Déclaration des routes Flight |
+| `src/Controllers/AccueilController.php` | Contrôleur de la page d'accueil, coordonne modèles et vue |
+| `src/Models/BungalowModel.php` | Lecture des bungalows depuis SQLite |
+| `src/Models/ReservationModel.php` | Lecture des réservations depuis SQLite |
+| `app/views/accueil.php` | Vue unique |
 | `src/Base.php` | Connexion SQLite |
 | `src/Dates.php` | Petits outils de dates |
 | `schema.sql`, `seed.sql` | Tables et données de démonstration |
 | `NOTES.md` | Notes du binôme, à compléter |
 | `journal/modele-journal.md` | Modèle du journal de bord individuel : à copier en `journal/journal-ETU<numéro>.md` |
 | `journal/modele-journal-ia.md` | Modèle du journal d'usage de l'IA individuel : à copier en `journal/journal-ia-ETU<numéro>.md` |
+
+Le parcours d'une requête est : `public/index.php` → `app/bootstrap.php` → `app/routes.php` → contrôleur → modèles → vue. Les modèles portent l'accès aux données, le contrôleur prépare les données de page, et la vue les affiche. Seule la route `GET /` est présente dans le projet de départ ; les routes `POST` sont à ajouter selon les consignes du TP.
 
 ## Dépôt public
 
