@@ -13,8 +13,8 @@ $accueil = new AccueilController(
 );
 
 Flight::route('GET /', [$accueil, 'index']);
+Flight::route('POST /devis', [$accueil, 'verifierDisponibilite']);
 
 // À ajouter selon tp-etudiant.md :
-// POST /devis
 // POST /reserver
 // POST /annuler/@id
